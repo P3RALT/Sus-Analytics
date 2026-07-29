@@ -1,98 +1,91 @@
 // services/ApiCnes.ts
-import axios from 'axios';
+
 import type { EstabelecimentoSaude } from '../types/sus';
 
-const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
-const getField = (item: any, possibleKeys: string[]): string => {
-  for (const key of possibleKeys) {
-    const val = item[key];
-    if (val !== undefined && val !== null && val !== '') {
-      return String(val);
+ // Função auxiliar para extrair um campo de um objeto, tentando várias chaves possíveis.
+ // Retorna o primeiro valor não vazio encontrado, ou undefined.
+ 
+const extractValue = (obj: any, keys: string[]): string | undefined => {
+  if (!obj || typeof obj !== 'object') return undefined;
+  for (const key of keys) {
+    const val = obj[key];
+    if (val !== undefined && val !== null && String(val).trim() !== '') {
+      return String(val).trim();
     }
   }
-  return 'N/A';
+  return undefined;
 };
 
-// Gera dados mock estáveis usando o código IBGE como semente
-const gerarMock = (codigoIbge: number): EstabelecimentoSaude[] => {
-  const seed = parseInt(String(codigoIbge).substring(0, 5)) || 1234;
-  const quantidade = 12 + (seed % 15);
-  const tipos = ['Pública', 'Filantrópico', 'Privado'];
-
-  return Array.from({ length: quantidade }, (_, i) => {
-    const id = seed + i;
-    const ehHosp = i % 2 === 0; // Alterna para ter hospitais garantidos
-    return {
-      co_cnes: `CNES${String(id).padStart(7, '0')}`,
-      no_fantasia: ehHosp ? `Hospital Municipal ${i + 1}` : `Unidade de Saúde ${i + 1}`,
-      ds_tipo_unidade: ehHosp ? 'HOSPITAL GERAL' : 'CENTRO DE SAUDE',
-      tp_unidade: ehHosp ? '05' : '02',
-      no_logradouro: `Avenida Principal`,
-      nu_endereco: String(i + 10),
-      no_bairro: `Centro`,
-      co_cep: `30000000`,
-      nu_telefone: `(31) 3333-0000`,
-      tp_gestao: tipos[i % 3],
-      qt_leitos: ehHosp ? String(40 + (i * 15)) : '0',
-      qt_uti: ehHosp ? String(5 + i) : '0',
-      qt_emergencia: String(4 + i),
-    };
-  });
-};
 
 export const getEstabelecimentosPorMunicipio = async (
   codigoIbge: number
 ): Promise<EstabelecimentoSaude[]> => {
+  // A API do CNES espera apenas os 6 primeiros dígitos do IBGE
   const codigo6Digitos = String(codigoIbge).substring(0, 6);
-  const limit = 50; // Aumentado limite para reduzir quantidade de requisições por página
-  let offset = 0;
-  let todasUnidades: any[] = [];
-  let temMais = true;
-  let errosSeguidos = 0;
 
-  while (temMais && errosSeguidos < 2) {
-    try {
-      const url = `/api-cnes/estabelecimentos?codigo_municipio=${codigo6Digitos}&offset=${offset}&limit=${limit}`;
-      const response = await axios.get(url, { timeout: 4000 });
-      const listaPagina = response.data?.estabelecimentos || response.data || [];
+  // Monta a URL usando o proxy configurado no Vite
+  const url = `/api-cnes/estabelecimentos?codigo_municipio=${codigo6Digitos}&limit=100`;
+  console.log(`🔍 Buscando CNES: ${url}`);
 
-      if (Array.isArray(listaPagina) && listaPagina.length > 0) {
-        todasUnidades.push(...listaPagina);
-        offset += limit;
-        if (listaPagina.length < limit) {
-          temMais = false;
-        }
-        errosSeguidos = 0;
-        await sleep(50);
-      } else {
-        temMais = false;
-      }
-    } catch {
-      errosSeguidos++;
-      await sleep(200);
+  try {
+    const response = await fetch(url);
+
+    // Se a resposta não for bem-sucedida, lança erro
+    if (!response.ok) {
+      throw new Error(`Falha na API do CNES (Status ${response.status}).`);
     }
-  }
 
-  // Se a API não retornar nada ou falhar completamente, entra o Mock Estável
-  if (todasUnidades.length === 0) {
-    console.warn(`⚠️ CNES indisponível para IBGE ${codigo6Digitos}. Utilizando dados gerados com semente fixa.`);
-    return gerarMock(codigoIbge);
-  }
+    const data = await response.json();
 
-  return todasUnidades.map((item: any) => ({
-    co_cnes: String(item.codigo_cnes || item.co_cnes || item.cnes || 'N/A'),
-    no_fantasia: item.nome_fantasia || item.no_fantasia || 'Nome não informado',
-    ds_tipo_unidade: item.ds_tipo_unidade || item.tipo_unidade || '',
-    tp_unidade: String(item.tp_unidade || ''),
-    no_logradouro: item.no_logradouro || item.logradouro || '',
-    nu_endereco: item.nu_endereco || item.numero || 'S/N',
-    no_bairro: item.no_bairro || item.bairro || '',
-    co_cep: item.co_cep || item.cep || '',
-    nu_telefone: item.nu_telefone || 'Não informado',
-    tp_gestao: item.tp_gestao || 'Pública',
-    qt_leitos: getField(item, ['qt_leitos', 'leitos', 'leitos_existentes', 'total_leitos']),
-    qt_uti: getField(item, ['qt_uti', 'uti', 'leitos_uti']),
-    qt_emergencia: getField(item, ['qt_emergencia', 'emergencia']),
-  }));
+    // Tenta extrair a lista de estabelecimentos (a estrutura pode variar)
+    let listaBasica: any[] = [];
+    if (Array.isArray(data)) {
+      listaBasica = data;
+    } else if (data?.estabelecimentos && Array.isArray(data.estabelecimentos)) {
+      listaBasica = data.estabelecimentos;
+    } else if (data?.data && Array.isArray(data.data)) {
+      listaBasica = data.data;
+    } else if (data?.records && Array.isArray(data.records)) {
+      listaBasica = data.records;
+    }
+
+    // Se não encontrou nenhum estabelecimento, retorna array vazio (sem mock)
+    if (listaBasica.length === 0) {
+      console.warn(`⚠️ Nenhum estabelecimento encontrado para o município ${codigo6Digitos}.`);
+      return [];
+    }
+
+    console.log(`✅ Encontrados ${listaBasica.length} estabelecimentos.`);
+
+    // Mapeia os dados brutos para o tipo EstabelecimentoSaude (com fallbacks para 'N/A')
+    return listaBasica.map((item: any): EstabelecimentoSaude => {
+      const leitos = extractValue(item, ['qt_leitos', 'leitos', 'leitos_existentes', 'numero_leitos']) || 'N/A';
+      const uti = extractValue(item, ['qt_uti', 'uti', 'leitos_uti']) || 'N/A';
+      const emergencia = extractValue(item, ['qt_emergencia', 'emergencia', 'leitos_emergencia']) || 'N/A';
+
+      return {
+        co_cnes: extractValue(item, ['co_cnes', 'cnes', 'codigo']) || 'N/A',
+        no_fantasia: extractValue(item, ['no_fantasia', 'fantasia', 'nome_fantasia', 'nome']) || 'Nome não informado',
+        no_logradouro: extractValue(item, ['no_logradouro', 'logradouro', 'endereco']) || '',
+        nu_endereco: extractValue(item, ['nu_endereco', 'numero', 'num']) || 'S/N',
+        no_bairro: extractValue(item, ['no_bairro', 'bairro']) || '',
+        co_cep: extractValue(item, ['co_cep', 'cep']) || '',
+        nu_telefone: extractValue(item, ['nu_telefone', 'telefone', 'tel']) || 'Não informado',
+        tp_gestao: extractValue(item, ['tp_gestao', 'gestao', 'tipo_gestao']) || 'Pública',
+        // Campos opcionais (podem ser number ou string)
+        qt_leitos: leitos !== 'N/A' ? Number(leitos) : undefined,
+        qt_uti: uti !== 'N/A' ? Number(uti) : undefined,
+        qt_emergencia: emergencia !== 'N/A' ? Number(emergencia) : undefined,
+        // Campos adicionais (não obrigatórios)
+        ds_tipo_unidade: extractValue(item, ['ds_tipo_unidade', 'tipo_unidade']),
+        tp_unidade: extractValue(item, ['tp_unidade']),
+        no_razao_social: extractValue(item, ['no_razao_social', 'razao_social']),
+      };
+    });
+  } catch (error) {
+    // Em caso de erro (rede, CORS, etc.), loga o erro e retorna array vazio
+    console.error('❌ Erro ao buscar estabelecimentos do CNES:', error);
+    return []; // retorna lista vazia
+  }
 };

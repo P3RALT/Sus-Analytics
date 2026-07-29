@@ -1,7 +1,10 @@
+// services/apiSiaSus.ts
 import axios from 'axios';
 import type { ProducaoSIA } from '../types/procedimento';
 
-// Busca dados de produção ambulatorial (SIA) via API de Dados Abertos do SUS
+
+ // Busca dados de produção ambulatorial (SIA) via API de Dados Abertos do SUS.
+ // Se a API falhar ou não retornar dados, retorna um objeto com todos os campos zerados (sem simulação).
  
 export const getProducaoSIA = async (
   codigoIbge: number,
@@ -12,7 +15,6 @@ export const getProducaoSIA = async (
   const mesStr = String(mes).padStart(2, '0');
 
   try {
-    // Endpoint da API de Dados Abertos
     const url = `https://dadosabertos.saude.gov.br/sia/producao?municipio=${codigo6}&mes=${mesStr}&ano=${ano}`;
     console.log(`🔍 Buscando SIA: ${url}`);
 
@@ -36,7 +38,8 @@ export const getProducaoSIA = async (
         procedimentos: data.procedimentos || [],
       };
     } else {
-      console.warn(`⚠️ Nenhum dado SIA para ${codigo6} (${mes}/${ano})`);
+      console.warn(`⚠️ Nenhum dado SIA para ${codigo6} (${mes}/${ano}).`);
+      // Retorna zeros (não inventa dados)
       return {
         municipio: String(codigoIbge),
         mes,
@@ -50,12 +53,22 @@ export const getProducaoSIA = async (
     }
   } catch (error: any) {
     console.error('❌ Erro na API de Dados Abertos:', error.message);
-    throw new Error('Falha ao buscar dados do SIA via Dados Abertos.');
+    // Retorna zeros (não simula dados)
+    return {
+      municipio: String(codigoIbge),
+      mes,
+      ano,
+      totalConsultas: 0,
+      totalExames: 0,
+      totalProcedimentos: 0,
+      valorTotal: 0,
+      procedimentos: [],
+    };
   }
 };
 
 /**
- * Busca série histórica (últimos N meses)
+ * Busca série histórica (últimos N meses) – se falhar, insere zeros.
  */
 export const getSerieSIA = async (
   codigoIbge: number,
@@ -84,6 +97,7 @@ export const getSerieSIA = async (
         procedimentos: data.totalProcedimentos,
       });
     } catch {
+      // Em caso de erro, insere zeros (não simula)
       resultados.push({
         mes: `${mes}/${anoRef}`,
         consultas: 0,

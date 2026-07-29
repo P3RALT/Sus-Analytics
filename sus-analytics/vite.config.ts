@@ -13,7 +13,7 @@ export default defineConfig({
     proxy: {
       // Redireciona chamadas de '/api-cnes' para a API oficial do Ministério da Saúde
       '/api-cnes': {
-        target: 'https://api.saude.gov.br/cnes/v1',
+        target: 'https://cnes.datasus.gov.br/services',
         changeOrigin: true,
         rewrite: (path) => path.replace(/^\/api-cnes/, ''),
       },

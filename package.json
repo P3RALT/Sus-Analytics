@@ -1,0 +1,5 @@
+{
+  "dependencies": {
+    "@precisa-saude/datasus-sdk": "^2.0.3"
+  }
+}
