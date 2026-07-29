@@ -1,11 +1,14 @@
 import { LayoutDashboard, Building2, Syringe, Users, Activity, Settings, HeartPulse, Map } from 'lucide-react';
 import { NavLink } from 'react-router-dom'; 
+import { GitBranch } from 'lucide-react';
+
 
 export const Sidebar = () => {
   const navItems = [
-    { label: 'Dashboard', icon: LayoutDashboard, path: '/dashboard' }, // mantido com barra
+    { label: 'Dashboard', icon: LayoutDashboard, path: '/dashboard' }, 
     { label: 'Mapa', icon: Map, path: '/mapa' },
     { label: 'Hospitais', icon: Building2, path: '/hospitais' },
+    { label: 'Comparação', icon: GitBranch, path: '/comparacao' },
     { label: 'Vacinação', icon: Syringe, path: '/vacinacao' },
     { label: 'Profissionais', icon: Users, path: '/profissionais' },
     { label: 'Doenças', icon: Activity, path: '/doencas' },

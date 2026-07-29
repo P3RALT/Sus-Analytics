@@ -1,5 +1,5 @@
 import type { Hospital } from '../../types/hospital';
-import { MapPin, Eye } from 'lucide-react';
+import { MapPin } from 'lucide-react';
 
 interface HospitaisTableProps {
   hospitais: Hospital[];

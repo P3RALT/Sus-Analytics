@@ -4,6 +4,8 @@ import { Layout } from './components/layout/Layout';
 import { Dashboard } from './pages/Dashboard';
 import { HospitaisPage } from './pages/HospitaisPage';
 import { MapaPage } from './pages/MapaPage';
+import { ComparacaoPage } from './pages/ComparacaoPage';
+
 import 'leaflet/dist/leaflet.css';
 
 const queryClient = new QueryClient({
@@ -27,6 +29,7 @@ export function App() {
             <Route path="dashboard" element={<Dashboard />} />
             <Route path="mapa" element={<MapaPage />} />
             <Route path="hospitais" element={<HospitaisPage />} />
+            <Route path="comparacao" element={<ComparacaoPage />} />
             <Route path="vacinacao" element={<div className="text-slate-800 font-bold">Página de Vacinação</div>} />
             <Route path="profissionais" element={<div className="text-slate-800 font-bold">Página de Profissionais</div>} />
             <Route path="doencas" element={<div className="text-slate-800 font-bold">Página de Doenças</div>} />

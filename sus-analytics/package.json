@@ -10,6 +10,7 @@
     "preview": "vite preview"
   },
   "dependencies": {
+    "@precisa-saude/datasus-sdk": "^2.0.3",
     "@tanstack/react-query": "^5.101.4",
     "@types/leaflet": "^1.9.21",
     "axios": "^1.18.1",

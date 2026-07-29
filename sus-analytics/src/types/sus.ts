@@ -1,4 +1,4 @@
-// ARQUIVO: src/types/sus.ts
+// types/sus.ts
 export interface Estado {
   id: number;
   sigla: string;
@@ -27,8 +27,10 @@ export interface EstabelecimentoSaude {
   co_cep: string;
   nu_telefone: string;
   tp_gestao: string;
-  // Novos campos (opcionais)
-  qt_leitos?: string;
-  qt_uti?: string;
-  qt_emergencia?: string;
+  qt_uti?: number | string;
+  qt_emergencia?: number | string;
+  no_razao_social?: string; 
+  ds_tipo_unidade?: string;  
+  tp_unidade?: string;
+  qt_leitos?: string | number;
 }
